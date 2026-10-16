@@ -1,0 +1,46 @@
+services:
+  api:
+    build: .
+    env_file: .env
+    environment:
+      SUPPORT_DB: /app/data/support.db
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - support-data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+  voice-worker:
+    build: .
+    command: ["python", "-m", "support.voice.agent", "start"]
+    env_file: .env
+    environment:
+      SUPPORT_DB: /app/data/support.db
+      SUPPORT_OPERATOR_TOKEN: ""
+      SUPPORT_REVIEWER_TOKEN: ""
+    volumes:
+      - support-data:/app/data
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+  https:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    environment:
+      VOICE_DOMAIN: ${VOICE_DOMAIN:-localhost}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api]
+    restart: unless-stopped
+volumes:
+  support-data:
+  caddy-data:
+  caddy-config:

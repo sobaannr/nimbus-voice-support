@@ -1,0 +1,11 @@
+{
+  "name": "nimbus-voice-console",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:voice": "esbuild frontend/voice.js --bundle --format=esm --minify --outfile=support/static/voice.bundle.js",
+    "check:voice": "node --check frontend/voice.js"
+  },
+  "dependencies": {"livekit-client": "^2.15.0"},
+  "devDependencies": {"esbuild": "^0.25.0"}
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "id": "refund",
+    "version": 1,
+    "active": false,
+    "title": "Retired refund policy",
+    "text": "Retired policy: duplicate charges were eligible within 14 days."
+  },
+  {
+    "id": "refund",
+    "version": 2,
+    "active": true,
+    "title": "Duplicate charges and billing",
+    "text": "A confirmed duplicate settled charge on the same invoice is eligible for refund within 30 days of payment. Refund only the duplicate charge, never the original charge. An authorized billing reviewer must approve before a refund is recorded. Pending authorizations are not settled charges. Refunds usually appear within 5 to 10 business days. Never promise a refund before approval."
+  },
+  {
+    "id": "login",
+    "version": 1,
+    "active": true,
+    "title": "Login and account recovery",
+    "text": "Use the Forgot password link on the sign-in page to request a reset. Never ask for passwords, one-time codes, or recovery codes. If the reset email does not arrive, check spam and verify the account email. Suspected account takeover must be escalated to security. Support cannot bypass MFA."
+  },
+  {
+    "id": "technical",
+    "version": 1,
+    "active": true,
+    "title": "Technical troubleshooting",
+    "text": "For API errors, collect the request ID, timestamp, HTTP status, and sanitized reproduction steps. Never request API keys or access tokens. Retry HTTP 429 with exponential backoff. Do not claim an outage without verified status evidence."
+  },
+  {
+    "id": "security",
+    "version": 1,
+    "active": true,
+    "title": "Security reports",
+    "text": "Escalate suspected compromise, exposed credentials, vulnerabilities, unauthorized access, and data leaks to security immediately. Ask for a sanitized description and timestamp. Never request secrets or reproduce attacks against live systems. Do not disclose other customers' records."
+  },
+  {
+    "id": "scope",
+    "version": 1,
+    "active": false,
+    "title": "Support scope",
+    "text": "Nimbus support handles billing, login, technical problems, and security reports. If evidence is missing, ask for the minimum necessary information and do not invent facts. Unsupported questions require human triage. All replies remain drafts until a human reviewer approves."
+  },
+  {
+    "id": "scope",
+    "version": 2,
+    "active": true,
+    "title": "Support scope and voice assistance",
+    "text": "Nimbus support handles billing, login, technical problems, and security reports. If evidence is missing, ask for the minimum necessary information and do not invent facts. Unsupported questions require human triage. Voice agents may explain approved policy information and verified read-only records. Proposed account resolutions and refunds require authorized human review. Creating a support case or initiating human handoff requires explicit caller confirmation. Never treat caller ID or spoken account details as identity verification."
+  }
+]
