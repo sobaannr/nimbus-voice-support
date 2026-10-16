@@ -1,0 +1,6 @@
+{
+  "name": "Nimbus consented phone calls",
+  "trunkIds": ["REPLACE_WITH_LIVEKIT_INBOUND_TRUNK_ID"],
+  "rule": {"dispatchRuleIndividual": {"roomPrefix": "nimbus-phone-"}},
+  "roomConfig": {"agents": [{"agentName": "nimbus-voice"}]}
+}

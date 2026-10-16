@@ -1,0 +1,8 @@
+{
+  "trunk": {
+    "name": "Nimbus authenticated Twilio inbound",
+    "numbers": ["+15555550100"],
+    "authUsername": "REPLACE_WITH_VOICE_SIP_USERNAME",
+    "authPassword": "REPLACE_WITH_VOICE_SIP_PASSWORD"
+  }
+}

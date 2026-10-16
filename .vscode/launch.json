@@ -1,0 +1,42 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Nimbus API",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "support.api:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        "8000"
+      ],
+      "jinja": false,
+      "envFile": "${workspaceFolder}/.env",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Nimbus voice worker",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "support.voice.agent",
+      "args": [
+        "dev"
+      ],
+      "envFile": "${workspaceFolder}/.env",
+      "cwd": "${workspaceFolder}"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "Nimbus API + voice",
+      "configurations": [
+        "Nimbus API",
+        "Nimbus voice worker"
+      ],
+      "stopAll": true
+    }
+  ]
+}
