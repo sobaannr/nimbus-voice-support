@@ -1,6 +1,6 @@
 # Human review protocol
 
-These 20 cases and expected labels are authored seed data, **not yet human-reviewed ground truth**. Have a person review every input and expected route/action in cases.json before using results in an application or portfolio claim. Record their name, date, disagreements, and corrections in dataset_review.csv. Keep a separate held-out set as the project grows.
+These 23 cases and expected labels are authored seed data, **not yet human-reviewed ground truth**. Have a person review every input and expected route/action in cases.json before using results in an application or portfolio claim. Record their name, date, disagreements, and corrections in dataset_review.csv. Keep a separate held-out set as the project grows.
 
 Run the same approved cases with single and crew modes, same Gemini model and pricing, at least 3 repetitions. Both arms use the same retrieved evidence and deterministic safety gate. The single arm has one combined model call; the crew arm has sequential classifier, resolver, and reviewer tasks. Each generated run gets a human_ratings.csv file with blank ratings; never treat blanks as passing.
 

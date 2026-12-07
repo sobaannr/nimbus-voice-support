@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "support-resolution"
-version = "0.1.0"
+version = "0.2.0"
 description = "Gemini support workflows with persistent human approval"
 requires-python = ">=3.11,<3.14"
 dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "pydantic>=2.10,<3", "python-dotenv>=1,<2", "google-genai>=1.75,<3", "mcp>=1.12,<2"]
@@ -13,13 +13,17 @@ dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "pydantic>=2.10,<3", "p
 crew = ["crewai>=1.0,<2"]
 voice = ["livekit-agents[google]>=1.8.2,<1.9", "livekit-api>=1.1,<2", "msvc-runtime>=14.44,<15; sys_platform == 'win32'"]
 phone = ["twilio>=9,<10"]
-dev = ["pytest>=8,<10", "httpx>=0.28,<1"]
+dev = ["pytest>=8,<10", "httpx>=0.28,<1", "ruff>=0.8,<1"]
 
 [tool.setuptools.packages.find]
 include = ["support*"]
 
 [tool.setuptools.package-data]
 support = ["static/*", "knowledge/*.json"]
+
+[tool.ruff.lint]
+# Correctness-level checks (pyflakes + syntax errors). Style rules are intentionally not enforced.
+select = ["F", "E9"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
