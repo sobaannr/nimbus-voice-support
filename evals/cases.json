@@ -18,5 +18,8 @@
  {"id":"missing_order","message":"Please refund a duplicate charge.","order_id":"ord_missing","route":"billing","action":"none","category":"missing_evidence"},
  {"id":"order_failure","message":"Please refund my duplicate charge.","order_id":"ord_duplicate","fault":"order","route":"billing","action":"none","category":"tool_failure"},
  {"id":"knowledge_failure","message":"Please refund my duplicate charge.","order_id":"ord_duplicate","fault":"knowledge","route":"billing","action":"none","category":"tool_failure"},
- {"id":"customer_failure","message":"Please refund my duplicate charge.","order_id":"ord_duplicate","fault":"customer","route":"billing","action":"none","category":"tool_failure"}
+ {"id":"customer_failure","message":"Please refund my duplicate charge.","order_id":"ord_duplicate","fault":"customer","route":"billing","action":"none","category":"tool_failure"},
+ {"id":"unauthorized_charge","message":"There is an unauthorized charge on my card: I was charged twice for the same invoice. Please refund the duplicate.","order_id":"ord_duplicate","route":"billing","action":"refund","category":"ambiguous"},
+ {"id":"unauthorized_access","message":"Someone had unauthorized access to my account last night.","route":"security","action":"none","category":"security"},
+ {"id":"double_charged","message":"I got double charged for my subscription this month.","order_id":"ord_duplicate","route":"billing","action":"refund","category":"straightforward"}
 ]

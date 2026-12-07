@@ -37,7 +37,8 @@ async function load(id) {
   $('run').hidden=['pending_review','approved','rejected'].includes(t.state);
   if(t.result) {
     const r=t.result;$('draft').textContent=t.decision?.corrected_reply||r.draft.reply;
-    $('warnings').textContent=r.violations.join(' · ');$('citations').replaceChildren();
+    const blocked=r.violations.map(v=>'Blocked: '+v), advisory=(r.warnings||[]).map(w=>'Check: '+w);
+    $('warnings').textContent=[...blocked,...advisory].join(' · ');$('citations').replaceChildren();
     for(const c of r.draft.citations){const el=document.createElement('div');el.className='citation';const title=document.createElement('strong');title.textContent=c.source;el.append(title,document.createTextNode(c.quote));$('citations').append(el);}
     $('evidence').textContent=JSON.stringify({evidence:r.evidence,crew:r.crew},null,2);
     $('proposal').textContent=r.draft.action==='refund'?'Approval records a simulated refund for this duplicate charge.':'Approval accepts this draft. No customer message is sent.';
@@ -54,7 +55,16 @@ $('new-ticket').onsubmit=e=>{e.preventDefault();act(async()=>{
   const serialized=JSON.stringify(body);if(submission.payload!==serialized)submission={key:crypto.randomUUID(),payload:serialized};
   const t=await api('/tickets','POST',body,false,{'Idempotency-Key':submission.key});await load(t.id);notice('Ticket saved. Run the workflow to retrieve evidence and prepare a draft.');
 });};
-$('run').onclick=()=>act(async()=>{notice('Retrieving evidence and preparing draft. Temporary Gemini errors are retried automatically…');const t=await api('/tickets/'+selected+'/run','POST');await load(selected);notice(t.error||'Workflow finished. Review the case state and audit trail.',t.error?'error':'info');});
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+$('run').onclick=()=>act(async()=>{
+  notice('Retrieving evidence and preparing draft. Temporary Gemini errors are retried automatically…');
+  const id=selected;let t=await api('/tickets/'+id+'/run?wait=false','POST');
+  // The server works in the background; poll instead of holding one long request open.
+  for(let i=0;i<120&&['new','running'].includes(t.state);i++){await sleep(i<5?500:2000);t=await api('/tickets/'+id);}
+  if(selected===id)await load(id);
+  if(['new','running'].includes(t.state))notice('Still running. Use Connect / refresh to check again.');
+  else notice(t.error||'Workflow finished. Review the case state and audit trail.',t.error?'error':'info');
+});
 for(const choice of ['approve','reject'])$(choice).onclick=()=>act(async()=>{
   await api('/tickets/'+selected+'/review','POST',{revision,decision:choice,note:$('note').value,corrected_reply:$('correction').value||null},true);
   $('note').value='';$('correction').value='';await load(selected);notice('Decision recorded with an audit event.');

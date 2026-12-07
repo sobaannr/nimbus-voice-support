@@ -5,6 +5,7 @@ import secrets
 import time
 import uuid
 from support import db, engine
+from support.engine import UNVERIFIED_PLAN
 from support.models import Submission
 
 SESSION_SECONDS = 3600
@@ -86,7 +87,8 @@ def create(data, key):
             sid = previous["id"]
             c.execute("UPDATE voice_sessions SET capability_hash=? WHERE id=?", (_hash(token), sid))
         else:
-            if not c.execute("SELECT 1 FROM customers WHERE id=?", (data.customer_id,)).fetchone():
+            customer = c.execute("SELECT plan FROM customers WHERE id=?", (data.customer_id,)).fetchone()
+            if not customer or customer["plan"] == UNVERIFIED_PLAN:
                 raise ValueError("Unknown customer")
             if data.order_id and not c.execute("SELECT 1 FROM orders WHERE id=? AND customer_id=?", (data.order_id, data.customer_id)).fetchone():
                 raise ValueError("Order unavailable for this customer")
@@ -242,8 +244,10 @@ def confirm(sid, offer_id, source):
             if len(message) < 30: message += " Caller requested human assistance."
             customer = s["customer_id"]
             if not customer:
-                customer = "cus_unverified"
-                c.execute("INSERT OR IGNORE INTO customers VALUES(?,?,'Unverified')",(customer,"Unverified phone caller"))
+                # One placeholder per call, so unrelated phone callers never share a case history.
+                # Operators cannot open tickets or browser calls for Unverified records.
+                customer = "cus_unverified" + sid.replace("-","")[:12]
+                c.execute("INSERT OR IGNORE INTO customers VALUES(?,?,?)",(customer,"Unverified phone caller",UNVERIFIED_PLAN))
             payload = Submission(customer_id=customer,order_id=s["order_id"],message=message[-8000:],mode="demo")
             tid = str(uuid.uuid4())
             c.execute("INSERT INTO tickets(id,idem,payload,state,created) VALUES(?,?,?,'new',?)",
