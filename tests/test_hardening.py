@@ -74,6 +74,45 @@ def test_code_owns_refund_action_when_model_is_conservative(monkeypatch):
     assert result['model_proposal'] == {'route':'general','action':'none','needs_information':True}
     assert engine.decide(t['id'],Decision(revision=1,decision='approve',note='Checked'))['state'] == 'approved'
 
+@pytest.mark.parametrize('order,reply,blocked',[
+    ('ord_original','A refund proposal awaits billing review.',True),
+    ('ord_original','Your charge is not currently eligible for an automatic refund proposal.',False),
+    ('ord_original','This is the original charge, so it is not refundable. No refund has been issued.',False),
+    ('ord_duplicate','A refund proposal awaits billing review.',False),
+    ('ord_duplicate','Your refund has been issued.',True),
+    ('ord_duplicate','A reviewer must approve before a refund is recorded.',False),
+])
+def test_reply_cannot_misstate_refund_decision(monkeypatch,order,reply,blocked):
+    original = engine.demo
+    def wording(context):
+        out = original(context)
+        out['draft']['reply'] = reply
+        return out
+    monkeypatch.setattr(engine,'demo',wording)
+    violations = engine.run(create(order=order))['result']['violations']
+    assert any('refund' in v for v in violations) == blocked
+
+@pytest.mark.parametrize('order,fault,status',[
+    ('ord_duplicate',None,'eligible'),
+    ('ord_original',None,'original_charge'),
+    ('ord_old',None,'outside_30_day_window'),
+    ('ord_pending',None,'pending_authorization'),
+    ('ord_ben',None,'order_not_found'),
+    ('ord_duplicate','customer','could_not_verify (customer lookup failed)'),
+    ('ord_duplicate','knowledge','could_not_verify (documents lookup failed)'),
+])
+def test_code_supplies_refund_reason(order,fault,status):
+    tid = create(order=order)
+    context = engine.gather(tid, engine.claim(tid), db.ticket(tid)['payload'], fault)
+    assert context['refund_status'] == status
+    assert context['refund_eligible'] == (status == 'eligible')
+
+def test_already_refunded_reason():
+    t = engine.run(create())
+    engine.decide(t['id'],Decision(revision=1,decision='approve',note='Verified duplicate'))
+    tid = create()
+    assert engine.gather(tid, engine.claim(tid), db.ticket(tid)['payload'])['refund_status'] == 'already_refunded'
+
 def test_model_sees_code_decision():
     tid = create()
     run_id = engine.claim(tid)
