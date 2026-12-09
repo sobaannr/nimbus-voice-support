@@ -39,6 +39,20 @@ def test_malformed_model_response_is_audited(monkeypatch):
     with pytest.raises(ValueError):llm.generate('classify',Classification,'test','run')
     with db.connect() as c: assert c.execute("SELECT count(*) FROM events WHERE kind='model_failure'").fetchone()[0]==1
 
+def test_validation_failure_records_fields_not_content(monkeypatch):
+    from google import genai
+    class FakeClient:
+        def __init__(self,**kwargs): self.models=self
+        def __enter__(self): return self
+        def __exit__(self,*args): pass
+        def generate_content(self,**kwargs): return SimpleNamespace(text='{"route":"refunds-secret-text","reason":"x"}',usage_metadata=None)
+    monkeypatch.setattr(genai,'Client',FakeClient)
+    monkeypatch.setenv('GEMINI_API_KEY','fake')
+    with pytest.raises(ValueError):llm.generate('classify',Classification,'test','run')
+    with db.connect() as c: details=c.execute("SELECT details FROM events WHERE kind='model_failure'").fetchone()[0]
+    assert json.loads(details)['validation_errors']==[{'loc':'route','type':'literal_error'}]
+    assert 'refunds-secret-text' not in details
+
 @pytest.mark.parametrize('code,failures,expected_calls',[(503,2,3),(504,3,3),(403,1,1),(429,1,1)])
 def test_provider_retry_policy(monkeypatch,code,failures,expected_calls):
     from google import genai

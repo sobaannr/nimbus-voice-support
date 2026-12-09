@@ -74,7 +74,7 @@ The bounded tools run in the application, before the model. Agents do not choose
 
 CrewAI may install other providers' SDKs as dependencies; this application never configures or calls them. No OpenAI or Anthropic API key is required. Memory, delegation, and planning are disabled. Policy checks and human approval are shared by all modes.
 
-**There is no measured live-model winner yet.** Single mode is the recommended baseline because three roles add latency and model calls. Keep CrewAI only if the evaluation shows a worthwhile quality improvement. Do not present offline demo results or mocked SDK tests as Gemini performance measurements.
+**There is no human-rated winner yet.** A live run of both modes (see [VALIDATION.md](VALIDATION.md)) gave identical routing, security recall and action results, while crew used about 3× the Gemini calls, 5× the input tokens and 2.3× the median latency, and its reviewer agent flagged none of the drafts the code checks blocked. Single mode is the recommended configuration; keep CrewAI only if human ratings show a worthwhile quality improvement. Do not present offline demo results or mocked SDK tests as Gemini performance measurements.
 
 ## Tests and evaluation
 
@@ -87,7 +87,7 @@ CrewAI may install other providers' SDKs as dependencies; this application never
 
 The 23-case seed set covers straightforward, ambiguous, unsupported, malicious, security, policy-ineligible, missing-evidence, and failed-tool inputs. Read `evals/RUBRIC.md`, manually review and correct the expected labels, and record signoff in `evals/dataset_review.csv`. These are **authored seeds awaiting human review**, not a claimed independently validated dataset.
 
-Each evaluation creates separate databases per mode in `reports/<run>/`, a `report.json`, and a blank `human_ratings.csv`. Evaluation does not change the interactive demo database. Fill in the human ratings, then run:
+Use `--cases ID ...` to rerun only selected cases, for example after a prompt change. Model validation failures are audited with field paths and error types only. Each evaluation creates separate databases per mode in `reports/<run>/`, a `report.json`, and a blank `human_ratings.csv`. Evaluation does not change the interactive demo database. Fill in the human ratings, then run:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\summarize_reviews.py reports\YOUR-RUN\human_ratings.csv
