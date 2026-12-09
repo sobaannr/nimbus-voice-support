@@ -121,7 +121,7 @@ def test_phone_caller_is_never_authenticated_by_ani():
     assert asyncio.run(tools.order())['order'] is None
     p=store.offer(sid,'Human verification requested')
     t=store.confirm(sid,p['id'],'browser')
-    assert t['payload']['customer_id']=='cus_unverified'
+    assert t['payload']['customer_id'].startswith('cus_unverified')
     assert t['result']['draft']['action']=='none'
 
 

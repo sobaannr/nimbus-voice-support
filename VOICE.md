@@ -114,12 +114,12 @@ Install Docker Desktop with Linux containers. Set `.env` as above, then:
 
 ```powershell
 docker compose up --build -d
-docker compose logs -f worker
+docker compose logs -f voice-worker
 ```
 
 This runs API and worker on one host with a shared persistent SQLite volume. LiveKit Cloud supplies the media server; Compose does not deploy LiveKit itself. For public browser microphones, use HTTPS. Set `VOICE_DOMAIN` to your DNS hostname and `VOICE_PUBLIC_BASE_URL` to its HTTPS origin, point DNS to this server, open ports 80/443, and run `docker compose --profile https up --build -d` to enable Caddy. The default API port binds only to localhost. Do not expose provider credentials.
 
-The Docker voice image excludes optional CrewAI; add the `crew` extra in Dockerfile if that text comparison is required. Separately deploying this worker to another machine/LiveKit Cloud Agents requires replacing the shared SQLite dependency with a shared backend. Horizontal scaling, SSO and customer verification are further production work. Deployment files are supplied; no external deployment is performed automatically.
+The Docker image excludes optional CrewAI by default; build with `NIMBUS_EXTRAS=voice,phone,crew docker compose build` if that text comparison is required. The Windows lock files are not used in the Linux image. Separately deploying this worker to another machine/LiveKit Cloud Agents requires replacing the shared SQLite dependency with a shared backend. Horizontal scaling, SSO and customer verification are further production work. Deployment files are supplied; no external deployment is performed automatically.
 
 ## Evaluation and honest measurements
 

@@ -194,7 +194,7 @@ $('queue').onchange=updateControls;
 $('human-join').onclick=()=>action(async()=>{const id=$('queue').value;if(!id)throw new Error('Choose a queued call first.');const info=await api('/sessions/'+id+'/human-join','POST',undefined,$('reviewer-token').value);humanMode=true;await connect(info);});
 window.addEventListener('pagehide',()=>{room?.disconnect();audioContext?.close();});
 api('/config').then(config=>{
-  $('configuration').textContent=config.configured?'Provider credentials configured. Start the LiveKit worker before calling.':'Required server settings: '+config.missing.join(', ');
+  $('configuration').textContent=config.configured?'Provider credentials configured. Start the LiveKit worker before calling.':(config.missing?'Required server settings: '+config.missing.join(', '):'Voice is not configured on this server. See VOICE.md.');
   notice(config.configured?'Ready. Confirm consent and start your call.':'Voice setup needed. See VOICE.md for LiveKit and Gemini credentials; the existing ticket workspace still works.');
 }).catch(e=>notice(e.message));
 if(saved)refresh().catch(e=>notice(e.message));updateControls();

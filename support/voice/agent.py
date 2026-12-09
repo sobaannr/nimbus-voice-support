@@ -183,7 +183,7 @@ async def voice_job(ctx: agents.JobContext):
         spawn(publish("service_error",{"recoverable":recoverable,"message":"Voice service interrupted. Reconnect or request a human using the controls."}))
         if not recoverable:
             fatal = True
-            store.state(sid,"degraded",generation)
+            spawn(asyncio.to_thread(store.state,sid,"degraded",generation))
             session.shutdown(drain=False)
             ctx.shutdown(reason="Voice provider exhausted retries")
 
@@ -220,15 +220,16 @@ async def voice_job(ctx: agents.JobContext):
         transferred = False
         while True:
             await asyncio.sleep(2)
-            if not store.heartbeat(sid,generation,worker):
+            # SQLite calls run in threads: a locked database must never stall live audio.
+            if not await asyncio.to_thread(store.heartbeat,sid,generation,worker):
                 session.shutdown(drain=False)
                 ctx.shutdown(reason="Session ended or superseded")
                 return
-            current = store.get(sid)
+            current = await asyncio.to_thread(store.get,sid)
             human = ctx.room.remote_participants.get("human-"+sid)
             if human and current["ticket_id"]:
-                store.state(sid,"human",generation)
-                store.event(sid,"human_takeover",{})
+                await asyncio.to_thread(store.state,sid,"human",generation)
+                await asyncio.to_thread(store.event,sid,"human_takeover",{})
                 session.interrupt()
                 session.shutdown(drain=False)
                 ctx.shutdown(reason="Human took over the call")
@@ -239,24 +240,24 @@ async def voice_job(ctx: agents.JobContext):
                 try:
                     await asyncio.wait_for(ctx.api.sip.transfer_sip_participant(api.TransferSIPParticipantRequest(
                         room_name=ctx.room.name,participant_identity=participant.identity,transfer_to=destination,play_dialtone=True)),10)
-                    store.event(sid,"phone_transfer_completed",{})
-                    store.state(sid,"human",generation)
+                    await asyncio.to_thread(store.event,sid,"phone_transfer_completed",{})
+                    await asyncio.to_thread(store.state,sid,"human",generation)
                     session.shutdown(drain=False)
                     ctx.shutdown(reason="Transferred to configured human line")
                     return
                 except Exception as exc:
-                    store.event(sid,"phone_transfer_failed",{"error":type(exc).__name__})
+                    await asyncio.to_thread(store.event,sid,"phone_transfer_failed",{"error":type(exc).__name__})
                     await publish("service_error",{"recoverable":True,"message":"Phone transfer failed; the support case remains queued."})
                     session.generate_reply(instructions="The phone transfer failed. Tell the caller honestly that their support case remains queued for a human. Do not say they were transferred.")
 
-    consumer = spawn(consume())
+    spawn(consume())
 
     async def cleanup():
         with contextlib.suppress(TimeoutError): await asyncio.wait_for(queue.join(),5)
         for task in list(tasks): task.cancel()
         await asyncio.gather(*list(tasks),return_exceptions=True)
-        store.release(sid,generation,worker)
-        store.event(sid,"agent_disconnected",{"service_failed":fatal})
+        await asyncio.to_thread(store.release,sid,generation,worker)
+        await asyncio.to_thread(store.event,sid,"agent_disconnected",{"service_failed":fatal})
 
     ctx.add_shutdown_callback(cleanup)
     try:
@@ -265,8 +266,8 @@ async def voice_job(ctx: agents.JobContext):
         spawn(monitor())
         await session.generate_reply(instructions="Briefly introduce yourself as Nimbus's AI voice support agent and ask how you can help. If history exists, acknowledge that you are resuming. Do not imply a queued human has joined.")
     except Exception as exc:
-        store.state(sid,"degraded",generation)
-        store.event(sid,"service_error",{"type":type(exc).__name__,"recoverable":False})
+        await asyncio.to_thread(store.state,sid,"degraded",generation)
+        await asyncio.to_thread(store.event,sid,"service_error",{"type":type(exc).__name__,"recoverable":False})
         await publish("service_error",{"recoverable":False,"message":"Voice could not start. Your session is saved; use Reconnect or Request human."})
         ctx.shutdown(reason="Voice startup failed")
 

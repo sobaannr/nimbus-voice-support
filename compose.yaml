@@ -1,6 +1,9 @@
 services:
   api:
-    build: .
+    build: &build
+      context: .
+      args:
+        EXTRAS: ${NIMBUS_EXTRAS:-voice,phone}
     env_file: .env
     environment:
       SUPPORT_DB: /app/data/support.db
@@ -15,7 +18,7 @@ services:
       timeout: 5s
       retries: 3
   voice-worker:
-    build: .
+    build: *build
     command: ["python", "-m", "support.voice.agent", "start"]
     env_file: .env
     environment:
