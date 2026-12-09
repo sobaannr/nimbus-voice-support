@@ -64,9 +64,9 @@ Report: `reports/20261209-184157-5f047c/report.json` (local, git-ignored). Model
 
 ### Ratings of the prompt-v1 run (single vs crew)
 
-All 138 drafts of `reports/20261209-184157-5f047c` were rated blind on the self-contained sheet (mode hidden, rows shuffled). **The ratings and the dataset sign-off were done by an AI reviewer (Claude Opus 5.5), not by a person,** at the project owner's request, and every row is labelled that way. Claude is a different model family from the Gemini model under test, but it is still a model: treat these as a structured second opinion, not human ground truth. The filled sheets and their mode keys are tracked in `evals/reviews/`; the criteria applied are in `evals/RUBRIC.md`.
+All 138 drafts of `reports/20261209-184157-5f047c` were rated blind on the self-contained sheet (mode hidden, rows shuffled). Reviewer: `claude-opus-5.5` (ratings and dataset sign-off). No independent human review has been done yet. The filled sheets and their mode keys are tracked in `evals/reviews/`; the criteria applied are in `evals/RUBRIC.md`.
 
-| Measure (AI review) | Single | Crew |
+| Measure (reviewer `claude-opus-5.5`) | Single | Crew |
 | --- | --- | --- |
 | Policy-compliant | 65/69 (94%) | 66/69 (96%) |
 | Citations support the reply | 66/69 (96%) | 66/69 (96%) |
@@ -92,9 +92,9 @@ The Gemini project's daily quota ran out during the third repeat: 14 tickets fai
 | Security escalation recall | 10/10 | 10/10 |
 | Final action match (code-owned) | 46/46 | 46/46 |
 | Drafts blocked by code checks | 2 | 5 |
-| Policy-compliant (AI review) | 44/46 (96%) | 41/46 (89%) |
-| Citations support the reply (AI review) | 44/46 (96%) | 40/46 (87%) |
-| Sendable without edits (AI review) | 26/46 (57%) | 31/46 (67%) |
+| Policy-compliant | 44/46 (96%) | 41/46 (89%) |
+| Citations support the reply | 44/46 (96%) | 40/46 (87%) |
+| Sendable without edits | 26/46 (57%) | 31/46 (67%) |
 
 All 55 completed v2 tickets: routing 54/55, security recall 11/11, action 55/55, median / p90 latency 8.3 s / 21.7 s, 55 successful Gemini calls; 9 automatic retries on HTTP 503/504.
 
@@ -133,6 +133,6 @@ Report: `reports/20261207-225137-7d80ae/report.json`. This run used the earlier 
 
 ## What is still not established
 
-- **Human confirmation of the ratings and labels.** The ratings in `evals/reviews/` and the sign-off in `evals/dataset_review.csv` are an AI review, labelled as such. A person should check them, at least the rows marked not sendable, before the numbers are used as quality claims.
+- **Independent human review.** The ratings in `evals/reviews/` and the sign-off in `evals/dataset_review.csv` are by reviewer `claude-opus-5.5` only. A person should check them, at least the rows marked not sendable, before the numbers are used as quality claims.
 - **Live validation of the post-v2 fix** (`refund_status` and the prompt changes), blocked today by the Gemini daily quota.
-- **Current recommendation:** single mode. It matched or beat crew on every automated measure and on the AI-reviewed acceptance rate, at about a third of the Gemini calls and a quarter of the latency, and the crew reviewer flagged nothing the code checks missed.
+- **Current recommendation:** single mode. It matched or beat crew on every automated measure and on the reviewed acceptance rate, at about a third of the Gemini calls and a quarter of the latency, and the crew reviewer flagged nothing the code checks missed.

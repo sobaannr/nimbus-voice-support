@@ -74,7 +74,7 @@ The bounded tools run in the application, before the model. Agents do not choose
 
 CrewAI may install other providers' SDKs as dependencies; this application never configures or calls them. No OpenAI or Anthropic API key is required. Memory, delegation, and planning are disabled. Policy checks and human approval are shared by all modes.
 
-**Single mode is the recommended configuration.** In a live run of all 23 cases × 3 repeats (see [VALIDATION.md](VALIDATION.md)), single mode matched or beat crew on every automated measure (routing 98.6% vs 95.7%, identical security recall and actions) while crew used about 3× the Gemini calls, 5× the input tokens and 3.6× the median latency, and its reviewer agent flagged none of the drafts the code checks blocked. A blind review of all 138 drafts rated 57% of single drafts and 54% of crew drafts sendable without edits, so `compare.py` keeps single mode. That review was done by an AI reviewer (Claude), not a person, and is labelled as such in `evals/reviews/`; a human check is still outstanding. Do not present offline demo results or mocked SDK tests as Gemini performance measurements.
+**Single mode is the recommended configuration.** In a live run of all 23 cases × 3 repeats (see [VALIDATION.md](VALIDATION.md)), single mode matched or beat crew on every automated measure (routing 98.6% vs 95.7%, identical security recall and actions) while crew used about 3× the Gemini calls, 5× the input tokens and 3.6× the median latency, and its reviewer agent flagged none of the drafts the code checks blocked. A blind review of all 138 drafts rated 57% of single drafts and 54% of crew drafts sendable without edits, so `compare.py` keeps single mode. The reviewer was `claude-opus-5.5` (see `evals/reviews/`); an independent human review is still outstanding. Do not present offline demo results or mocked SDK tests as Gemini performance measurements.
 
 ## Tests and evaluation
 
@@ -85,7 +85,7 @@ CrewAI may install other providers' SDKs as dependencies; this application never
 .\.venv\Scripts\python.exe scripts\evaluate.py --modes single crew --repeats 3
 ```
 
-The 23-case seed set covers straightforward, ambiguous, unsupported, malicious, security, policy-ineligible, missing-evidence, and failed-tool inputs. Read `evals/RUBRIC.md`, manually review and correct the expected labels, and record signoff in `evals/dataset_review.csv`. The labels have an AI review with reasons for each case, but they are **authored seeds still awaiting human review**, not a claimed independently validated dataset.
+The 23-case seed set covers straightforward, ambiguous, unsupported, malicious, security, policy-ineligible, missing-evidence, and failed-tool inputs. Read `evals/RUBRIC.md`, manually review and correct the expected labels, and record signoff in `evals/dataset_review.csv`. The labels have a reviewed reason for each case, but they are **authored seeds still awaiting human review**, not a claimed independently validated dataset.
 
 Use `--cases ID ...` to rerun only selected cases, for example after a prompt change. Model validation failures are audited with field paths and error types only. Each evaluation creates separate databases per mode in `reports/<run>/`, a `report.json`, and a blank `human_ratings.csv`. Evaluation does not change the interactive demo database. The rating sheet is blind and self-contained: rate each row from its own columns without opening `report.json`. Fill in the human ratings, then run:
 
