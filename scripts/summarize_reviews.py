@@ -1,7 +1,8 @@
-"""Summarize human ratings per mode. Usage: summarize_reviews.py RATINGS.csv [REPORT.json]
+"""Summarize human ratings per mode. Usage: summarize_reviews.py RATINGS.csv [REPORT.json | KEY.csv]
 
 Rating sheets are blind (no mode column); modes come from the report.json next to the
-ratings file unless another report is given. Older sheets with a mode column also work.
+ratings file unless another report, or a key CSV with ticket_id and mode columns (as kept in
+evals/reviews/), is given. Older sheets with a mode column also work.
 """
 import csv
 import json
@@ -14,7 +15,10 @@ report_path = Path(sys.argv[2]) if len(sys.argv) > 2 else ratings_path.with_name
 with ratings_path.open(newline='',encoding='utf-8-sig') as f:
     rows = list(csv.DictReader(f))
 modes = {}
-if report_path.exists():
+if report_path.suffix == '.csv':
+    with report_path.open(newline='',encoding='utf-8-sig') as f:
+        modes = {r['ticket_id']:r['mode'] for r in csv.DictReader(f)}
+elif report_path.exists():
     modes = {r['ticket_id']:r['mode'] for r in json.loads(report_path.read_text(encoding='utf-8'))['runs']}
 groups = defaultdict(list)
 for row in rows:

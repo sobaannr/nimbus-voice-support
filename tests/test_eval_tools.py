@@ -45,3 +45,17 @@ def test_summarizer_unblinds_from_report(tmp_path):
     summary = json.loads(out)
     assert summary['single'] == {'total':1,'reviewed':1,'policy_ok':1.0,'citations_support':1.0,'accepted':0.0}
     assert summary['crew']['reviewed'] == 0
+
+def test_summarizer_accepts_tracked_key_csv(tmp_path):
+    rows = [evaluate.rating_row(row(t,m,result()), CASE) for t,m in (('a','single'),('b','crew'))]
+    rows[1].update(policy_ok='1',citations_support='0',accepted='0',reviewer='rater')
+    with (tmp_path/'ratings.csv').open('w',newline='',encoding='utf-8-sig') as f:
+        writer = csv.DictWriter(f,fieldnames=evaluate.RATING_FIELDS)
+        writer.writeheader()
+        writer.writerows(rows)
+    (tmp_path/'key.csv').write_text('ticket_id,mode\na,single\nb,crew\n',encoding='utf-8')
+    out = subprocess.run([sys.executable,str(ROOT/'scripts'/'summarize_reviews.py'),str(tmp_path/'ratings.csv'),str(tmp_path/'key.csv')],
+                         capture_output=True,text=True,check=True).stdout
+    summary = json.loads(out)
+    assert summary['crew'] == {'total':1,'reviewed':1,'policy_ok':1.0,'citations_support':0.0,'accepted':0.0}
+    assert summary['single']['reviewed'] == 0

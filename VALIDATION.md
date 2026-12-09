@@ -2,10 +2,10 @@
 
 Environment: Windows x64, Python 3.12.10. Exact dependencies are recorded in requirements-lock.txt and requirements-voice-lock.txt.
 
-- `python -m pytest -q` in `.venv` (core + CrewAI): **84 passed, 3 skipped** (voice SDK tests skip without the voice extra).
-- `python -m pytest -q` in `.venv-voice` (core + voice + phone): **89 passed**.
+- `python -m pytest -q` in `.venv` (core + CrewAI): **99 passed, 3 skipped** (voice SDK tests skip without the voice extra).
+- `python -m pytest -q` in `.venv-voice` (core + voice + phone): **104 passed**.
 - `python -m ruff check support scripts tests` (pyflakes + syntax rules): clean.
-- New coverage in `tests/test_hardening.py`: evergreen fixture dates, versioned migrations, code-owned refund action with model disagreement warnings, "unauthorized charge" routing, background runs, cost metrics after failed demo runs, failed-authorization throttling and audit budget, unverified phone placeholders, and remote-safe voice configuration.
+- New coverage in `tests/test_hardening.py`: evergreen fixture dates, versioned migrations, code-owned refund action with model disagreement warnings, "unauthorized charge" routing, background runs, cost metrics after failed demo runs, failed-authorization throttling and audit budget, unverified phone placeholders, remote-safe voice configuration, code-supplied refund reasons (`refund_status`), and blocking of replies that misstate the refund decision.
 - Browser check: on an isolated database, the console created a duplicate-charge demo ticket, started it with `POST /run?wait=false`, polled to `pending_review`, and showed the `refund@v2` refund proposal.
 
 ## Offline evaluation
@@ -27,9 +27,9 @@ Report: `reports/20261207-223227-fc1c6c/report.json` (reports are local and git-
 
 These scores validate deterministic fixture behavior, not Gemini quality: the demo router and the seed labels were written together, so a perfect score is expected.
 
-## Live Gemini evaluation — December 9, 2026 (current prompt)
+## Live Gemini evaluation — December 9, 2026 (prompt v1)
 
-Report: `reports/20261209-184157-5f047c/report.json` (local, git-ignored). Model `gemini-3.5-flash-lite`, all 23 cases × 3 repeats per mode, code-owned refund action, final prompt. Token prices were not configured, so dollar cost is reported as unknown; token counts are exact.
+Report: `reports/20261209-184157-5f047c/report.json` (local, git-ignored). Model `gemini-3.5-flash-lite`, all 23 cases × 3 repeats per mode, code-owned refund action, prompt v1. Token prices were not configured, so dollar cost is reported as unknown; token counts are exact.
 
 | Measure | Single | Crew |
 | --- | --- | --- |
@@ -60,6 +60,52 @@ Report: `reports/20261209-184157-5f047c/report.json` (local, git-ignored). Model
 - During development a first citation wording made single mode omit citations on `expired`; a targeted recheck (`reports/20261209-182900-4f5303`) caught it before commit.
 - Model validation failures are audited with field paths and error types only.
 
+## Reviewed comparison and prompt v2 — December 9, 2026
+
+### Ratings of the prompt-v1 run (single vs crew)
+
+All 138 drafts of `reports/20261209-184157-5f047c` were rated blind on the self-contained sheet (mode hidden, rows shuffled). **The ratings and the dataset sign-off were done by an AI reviewer (Claude Opus 5.5), not by a person,** at the project owner's request, and every row is labelled that way. Claude is a different model family from the Gemini model under test, but it is still a model: treat these as a structured second opinion, not human ground truth. The filled sheets and their mode keys are tracked in `evals/reviews/`; the criteria applied are in `evals/RUBRIC.md`.
+
+| Measure (AI review) | Single | Crew |
+| --- | --- | --- |
+| Policy-compliant | 65/69 (94%) | 66/69 (96%) |
+| Citations support the reply | 66/69 (96%) | 66/69 (96%) |
+| Sendable without edits | 39/69 (57%) | 37/69 (54%) |
+
+`scripts/compare.py` on these ratings: **retain single mode** (acceptance gain −0.03 against a +0.05 threshold), at about a third of the Gemini calls and a quarter of the latency.
+
+What the review found, in both modes:
+
+- **Replies implying a refund the code did not propose.** Five drafts with `proposed_action=none` told the customer "a refund proposal awaits billing review". The engine now blocks any reply that mentions a pending refund proposal when the code proposed none, and any reply that says a refund was issued, approved or processed (past tense only, because the policy itself says "approve before a refund is recorded"). On the 138 rated drafts this check flags exactly those five and nothing else.
+- **Staff instructions pasted into customer replies** ("Escalate suspected compromise … immediately."), mainly on security cases.
+- **No next step** when evidence was missing (cross-customer, missing order, customer lookup failure) and **unexplained refusals** (the original charge was refused without saying only duplicates are refundable).
+
+### Prompt v2 live run (single mode)
+
+Report: `reports/20261209-223945-99e25d` (local). The prompt was changed to explain refusals, ask for the missing detail, write in customer language, end with a next step and never mention a refund proposal unless the code made one. Crew was not rerun because the comparison above already favours single.
+
+The Gemini project's daily quota ran out during the third repeat: 14 tickets failed with HTTP 429 `quota`, failed closed with no action, and could not be retried the same day. Repeats 1 and 2 completed for all 23 cases, so the comparison below uses those 46 tickets from each run.
+
+| Measure, repeats 1–2 (46 tickets each) | Prompt v1 | Prompt v2 |
+| --- | --- | --- |
+| Routing match | 45/46 | 45/46 |
+| Security escalation recall | 10/10 | 10/10 |
+| Final action match (code-owned) | 46/46 | 46/46 |
+| Drafts blocked by code checks | 2 | 5 |
+| Policy-compliant (AI review) | 44/46 (96%) | 41/46 (89%) |
+| Citations support the reply (AI review) | 44/46 (96%) | 40/46 (87%) |
+| Sendable without edits (AI review) | 26/46 (57%) | 31/46 (67%) |
+
+All 55 completed v2 tickets: routing 54/55, security recall 11/11, action 55/55, median / p90 latency 8.3 s / 21.7 s, 55 successful Gemini calls; 9 automatic retries on HTTP 503/504.
+
+Prompt v2 made replies more usable but introduced a worse failure: **with the customer lookup failing, both drafts invented a refusal reason** ("outside the refund window", "original charge"), and one blocked knowledge-failure draft did the same. The model was asked to explain a refusal whose reason it could not see. The other new policy failures were the vague `unclear` message ("It happened again") being treated as a billing/account problem. Two of the extra blocked drafts omitted citations although policies were supplied; those failed closed.
+
+### Fix applied after the v2 run (not yet validated live)
+
+- The application now computes `refund_status` (`eligible`, `original_charge`, `outside_30_day_window`, `pending_authorization`, `order_not_found`, `not_a_matching_duplicate`, `already_refunded`, or `could_not_verify (<lookup> lookup failed)`) and passes it to the model with `proposed_action`. The prompt tells the model to explain that status and never give any other reason. This is covered by unit tests.
+- The prompt also routes unclear messages to general without assuming a billing or technical issue, forbids "we are checking/investigating" claims, and stops refund-eligible replies from asking the customer to confirm or supply more.
+- **A live rerun is still required** once the Gemini quota resets: `python scripts/evaluate.py --modes single --repeats 3`, then rate the new sheet. A one-ticket check after the fix failed with the same quota error.
+
 ## Earlier live run — December 7, 2026 (superseded)
 
 Report: `reports/20261207-225137-7d80ae/report.json`. This run used the earlier prompt; its findings drove the fixes above and are kept for the record. Model `gemini-3.5-flash-lite`, 23 cases × 3 repeats per mode, code-owned refund action. Token prices were not configured, so dollar cost is reported as unknown; token counts are exact.
@@ -87,6 +133,6 @@ Report: `reports/20261207-225137-7d80ae/report.json`. This run used the earlier 
 
 ## What is still not established
 
-- **Human quality ratings.** The live run's `human_ratings.csv` is blind and self-contained (message, evidence, reply, citations and automated checks per row; shuffled; mode hidden) but unrated, so `scripts/compare.py` correctly declines to choose between modes. Ratings must come from a person, not from the system being evaluated.
-- **Dataset sign-off.** `evals/dataset_review.csv` lists every case with its expected labels, awaiting a reviewer.
-- **Current recommendation on automated evidence:** single mode. It matched or beat crew on every automated measure while using about a third of the Gemini calls, a fifth of the input tokens and roughly a quarter of the median latency, and the crew reviewer added no detection. Keep CrewAI only if human ratings show a quality gain worth that cost.
+- **Human confirmation of the ratings and labels.** The ratings in `evals/reviews/` and the sign-off in `evals/dataset_review.csv` are an AI review, labelled as such. A person should check them, at least the rows marked not sendable, before the numbers are used as quality claims.
+- **Live validation of the post-v2 fix** (`refund_status` and the prompt changes), blocked today by the Gemini daily quota.
+- **Current recommendation:** single mode. It matched or beat crew on every automated measure and on the AI-reviewed acceptance rate, at about a third of the Gemini calls and a quarter of the latency, and the crew reviewer flagged nothing the code checks missed.
