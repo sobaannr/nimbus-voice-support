@@ -2,7 +2,7 @@ import json
 import os
 import time
 from datetime import timedelta
-from fastapi import APIRouter, Header, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from support import db
 from support.config import ROOT
@@ -58,8 +58,16 @@ def room_token(s, human=False):
 def page(): return FileResponse(ROOT/"static/voice.html")
 
 
+LOCAL_CLIENTS = {"127.0.0.1", "::1", "localhost", "testclient"}
+
+
 @router.get("/api/voice/config")
-def config(): return configuration()
+def config(request: Request):
+    """Setup aid. Names of missing server settings are only shown to clients on this machine."""
+    result = configuration()
+    if not request.client or request.client.host not in LOCAL_CLIENTS:
+        result.pop("missing")
+    return result
 
 
 @router.post("/api/voice/sessions")
