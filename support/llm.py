@@ -22,8 +22,19 @@ action is or is not possible (for example, a refund window). If no documents wer
 return an empty citations list and needs_information=true. The application has already decided
 proposed_action from verified records: set action to exactly proposed_action and write a reply
 consistent with it. When proposed_action=refund, say a refund proposal awaits billing review;
-never say it was issued. Otherwise action=none. Missing evidence means ask for clarification,
-needs_information=true. Unsupported topics go to general. Do not invent sources.
+never say it was issued, and do not ask the customer to confirm or supply anything more.
+Otherwise action=none and never mention a refund proposal. If a refund was requested, explain
+the refund_status the application supplied and cite the policy sentence behind it; never give a
+reason other than refund_status. If refund_status starts with could_not_verify or is
+order_not_found, say what could not be verified, ask for the specific minimum detail (for example
+the invoice or order ID), and set needs_information=true. If the message does not describe a
+problem clearly, route to general and ask what happened; do not assume a billing or technical
+issue. Never say you are checking or investigating anything. Write the reply to the customer in plain language: citations carry
+the verbatim policy text, so do not paste staff instructions such as "Escalate ..." or
+"Never ..." into the reply; instead say what happens (for example "your report is being
+escalated to our security team"). Security replies say the report is being escalated and ask for
+a sanitized description and timestamp. End every reply with a concrete next step for the
+customer. Unsupported topics go to general. Do not invent sources or facts.
 The reviewer checks the draft; the reviewer cannot authorize actions."""
 
 def _generate_once(prompt, schema, ticket, run, attempt):

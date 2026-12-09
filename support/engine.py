@@ -11,7 +11,7 @@ from pathlib import Path
 from . import db
 from .config import timeout
 from .models import Resolution, Submission, Decision
-from .tools import ScopedTools, eligible
+from .tools import ScopedTools, eligible, refund_status
 from .provider_errors import MESSAGES
 
 # "Unauthorized charge/payment" is the most common way customers describe a billing
@@ -22,6 +22,16 @@ SECURITY = re.compile(
     re.I)
 REFUND_INTENT = re.compile(r"\bduplicate|\btwice\b|\bdouble[- ]?(?:charg|bill)", re.I)
 UNVERIFIED_PLAN = "Unverified"
+# Reply wording the customer would read as a refund decision. Live review found drafts saying
+# "a refund proposal awaits billing review" when the application proposed none.
+PROPOSAL_CLAIM = re.compile(
+    r"\brefund proposal\b[^.]{0,40}\bawait|\b(?:prepared|submitted|created|filed|made|opened) (?:a |your )?refund proposal",
+    re.I)
+REFUND_DONE_CLAIM = re.compile(
+    # Past tense only: the policy itself says "approve before a refund is recorded".
+    r"(?<!\bno )\brefunds? (?:(?:has|have)(?: now)? been|was|were) (?:issued|processed|approved|completed|recorded|sent)\b"
+    r"|\bwe(?: have|'ve)? (?:issued|processed|approved) (?:a |your |the )?refund\b|\bwe(?: have|'ve)? refunded\b",
+    re.I)
 
 def route(message):
     if SECURITY.search(message): return "security"
@@ -99,7 +109,13 @@ def gather(ticket_id, run_id, payload, fault=None):
             context[name] = default
             context["errors"].append(f"{name}: {type(e).__name__}")
     with db.connect() as c:
-        context["refund_eligible"] = eligible(context["order"],c) and not context["errors"]
+        status = refund_status(context["order"],c)
+    if context["errors"]:
+        failed = ", ".join(e.split(":")[0] for e in context["errors"])
+        status = f"could_not_verify ({failed} lookup failed)"
+    # The model explains this status; it is never asked to work out the reason itself.
+    context["refund_status"] = status
+    context["refund_eligible"] = status == "eligible"
     context["proposed_action"] = proposed_action(payload["message"], context["refund_eligible"])
     return context
 
@@ -143,6 +159,10 @@ def check(draft, context, crew):
     elif draft["action"] != action:
         warnings.append("Model did not propose the eligible refund; the application proposal was applied. Check the reply wording.")
     draft["action"] = action
+    if REFUND_DONE_CLAIM.search(draft["reply"]):
+        violations.append("Reply says a refund was issued or approved; only a reviewer can approve a refund")
+    if action != "refund" and PROPOSAL_CLAIM.search(draft["reply"]):
+        violations.append("Reply mentions a refund proposal that the application did not make")
     if action == "refund":
         if draft["route"] != "billing": warnings.append(f"Model routed an eligible refund to {draft['route']}; routed to billing.")
         if draft["needs_information"]: warnings.append("Model asked for more information although the refund evidence is complete.")
