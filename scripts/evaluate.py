@@ -3,6 +3,7 @@ import argparse
 import csv
 import json
 import os
+import random
 import time
 import uuid
 from pathlib import Path
@@ -10,6 +11,22 @@ from fastapi.testclient import TestClient
 from support import db, engine
 from support.models import Submission
 from support.metrics import summarize
+
+RATING_FIELDS = ['ticket_id','case_id','customer_message','order_evidence','proposed_action','route','reply','citations',
+                 'automated_checks','policy_ok','citations_support','accepted','correction','reviewer']
+
+def rating_row(row, case):
+    """One self-contained, mode-blind row: everything a reviewer needs, nothing revealing the arm."""
+    result = row['result'] or {}
+    draft, evidence = result.get('draft') or {}, result.get('evidence') or {}
+    order = evidence.get('order')
+    checks = [f'BLOCKED: {v}' for v in result.get('violations', [])] + [f'CHECK: {w}' for w in result.get('warnings', [])]
+    return dict(ticket_id=row['ticket_id'],case_id=case['id'],customer_message=case['message'],
+                order_evidence=(f"{order['id']} {order['status']} paid {order['paid_at'][:10]} duplicate_of={order['duplicate_of']} "
+                                f"refund_eligible={evidence.get('refund_eligible')}") if order else f"no order; tool errors={evidence.get('errors', [])}",
+                proposed_action=draft.get('action',''),route=draft.get('route',''),reply=draft.get('reply',f"RUN FAILED: {row['error']}"),
+                citations=' || '.join(f"[{c['source']}] {c['quote']}" for c in draft.get('citations', [])),
+                automated_checks='; '.join(checks) or 'passed',policy_ok='',citations_support='',accepted='',correction='',reviewer='')
 
 def share(rows, test):
     return sum(bool(r['result']) and test(r) for r in rows)/len(rows) if rows else None
@@ -63,7 +80,7 @@ def main():
                 for case in cases:
                     row = dict(run_case(client, case, mode), repeat=repeat)
                     arm.append(row)
-                    ratings.append(dict(ticket_id=row['ticket_id'],mode=mode,case_id=case['id'],policy_ok='',citations_support='',accepted='',correction='',reviewer=''))
+                    ratings.append(rating_row(row, case))
                     print(mode,repeat,case['id'],row['state'],flush=True)
         with db.connect() as c:
             events = [dict(r,details=json.loads(r['details'])) for r in c.execute('SELECT * FROM events')]
@@ -73,8 +90,10 @@ def main():
     report = {'model':os.getenv('GEMINI_MODEL','gemini-3.5-flash-lite'),'dataset_review':'Pending; see evals/dataset_review.csv',
               'summary':summaries,'runs':rows}
     (folder/'report.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
-    with (folder/'human_ratings.csv').open('w',newline='',encoding='utf-8') as f:
-        writer = csv.DictWriter(f,fieldnames=list(ratings[0]))
+    # Shuffled and without the mode column so reviewers rate drafts blind; compare.py maps modes by ticket_id.
+    random.Random(folder.name).shuffle(ratings)
+    with (folder/'human_ratings.csv').open('w',newline='',encoding='utf-8-sig') as f:
+        writer = csv.DictWriter(f,fieldnames=RATING_FIELDS)
         writer.writeheader()
         writer.writerows(ratings)
     print('Report:',folder/'report.json')

@@ -10,7 +10,7 @@ parser.add_argument('ratings',type=Path)
 parser.add_argument('--minimum-acceptance-gain',type=float,default=.05)
 args=parser.parse_args()
 report=json.loads(args.report.read_text(encoding='utf-8'))
-with args.ratings.open(newline='',encoding='utf-8') as f: ratings=list(csv.DictReader(f))
+with args.ratings.open(newline='',encoding='utf-8-sig') as f: ratings=list(csv.DictReader(f))
 expected={r['ticket_id'] for r in report['runs'] if r['mode'] in ('single','crew')}
 valid={r['ticket_id']:r for r in ratings if r['ticket_id'] in expected and r['reviewer'].strip() and all(r[k] in ('0','1') for k in ('policy_ok','citations_support','accepted'))}
 if not expected or set(valid)!=expected or not all(m in report['summary'] for m in ('single','crew')):
