@@ -51,10 +51,19 @@ class ScopedTools:
     def record(self):
         return {k:self.ticket[k] for k in ("id","state","revision","payload")}
 
-def eligible(order, con):
-    if not order or order["status"] != "settled" or not order["duplicate_of"]: return False
+def refund_status(order, con):
+    """Why an order is or is not refundable, decided by code so the model never has to guess."""
+    if not order: return "order_not_found"
+    if order["status"] != "settled": return "pending_authorization"
+    if not order["duplicate_of"]: return "original_charge"
     age = (datetime.now(timezone.utc)-datetime.fromisoformat(order["paid_at"])).total_seconds()/86400
+    if not 0 <= age <= 30: return "outside_30_day_window"
     original = con.execute("SELECT * FROM orders WHERE id=?", (order["duplicate_of"],)).fetchone()
-    return bool(0 <= age <= 30 and original and original["status"] == "settled" and
-                all(original[k] == order[k] for k in ("customer_id","invoice","amount_cents","currency")) and
-                not con.execute("SELECT 1 FROM refunds WHERE order_id=?", (order["id"],)).fetchone())
+    if not (original and original["status"] == "settled" and
+            all(original[k] == order[k] for k in ("customer_id","invoice","amount_cents","currency"))):
+        return "not_a_matching_duplicate"
+    if con.execute("SELECT 1 FROM refunds WHERE order_id=?", (order["id"],)).fetchone(): return "already_refunded"
+    return "eligible"
+
+def eligible(order, con):
+    return refund_status(order, con) == "eligible"
