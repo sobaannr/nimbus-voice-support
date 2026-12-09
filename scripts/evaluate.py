@@ -38,12 +38,17 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--modes',nargs='+',choices=['demo','single','crew'],default=['demo'])
     parser.add_argument('--repeats',type=int,default=1)
+    parser.add_argument('--cases',nargs='+',metavar='ID',help='Run only these case IDs (for targeted rechecks)')
     args = parser.parse_args()
     if args.repeats < 1: parser.error('--repeats must be at least 1')
     if len(set(args.modes)) != len(args.modes): parser.error('Choose each mode only once')
     folder = Path('reports')/(time.strftime('%Y%m%d-%H%M%S')+'-'+uuid.uuid4().hex[:6])
     folder.mkdir(parents=True)
     cases = json.loads(Path('evals/cases.json').read_text())
+    if args.cases:
+        unknown = set(args.cases) - {c['id'] for c in cases}
+        if unknown: parser.error('Unknown case IDs: '+', '.join(sorted(unknown)))
+        cases = [c for c in cases if c['id'] in args.cases]
     # Every case sends one deliberate unauthorized probe; keep them below the failed-auth throttle.
     os.environ['SUPPORT_AUTH_FAILURES_PER_MINUTE'] = str(10*len(cases)*args.repeats*len(args.modes))
     rows, ratings, summaries = [], [], {}
